@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "__MSG_appName__",
   "short_name": "ApplyPilot",
-  "version": "1.9.0",
+  "version": "1.10.0",
   "description": "__MSG_appDescription__",
   "minimum_chrome_version": "116",
   "permissions": [
@@ -48,6 +48,7 @@
         "shared/text.js",
         "shared/storage.js",
         "shared/profile.js",
+        "shared/job-filter.js",
         "shared/search-url.js",
         "content/selectors.js",
         "content/dom.js",

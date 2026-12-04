@@ -6,9 +6,9 @@
  * is read from and written to chrome.storage.local.
  */
 /* global importScripts */
-importScripts('../shared/constants.js', '../shared/i18n.js', '../shared/storage.js', '../shared/search-url.js');
+importScripts('../shared/constants.js', '../shared/i18n.js', '../shared/text.js', '../shared/storage.js', '../shared/job-filter.js', '../shared/search-url.js');
 
-const { Store, Urls, I18n } = self.LAA;
+const { Store, Urls, I18n, JobFilter } = self.LAA;
 const M = I18n.msg;
 
 /** Text in the user's chosen language (used for OS notifications). */
@@ -65,6 +65,7 @@ function searchFrom(s) {
     location: String(s.location || '').trim(),
     datePosted: s.datePosted || 'any',
     remoteOnly: !!s.remoteOnly,
+    ...Object.fromEntries(JobFilter.SETTINGS.map((k) => [k, !!s[k]])),
     searchUrl: Urls.isSearchUrl(s.searchUrl) ? String(s.searchUrl).trim() : '',
   };
 }

@@ -175,7 +175,11 @@
 
     let result;
     const excludedWord = excludedBy(job, ctx.settings);
-    if (excludedWord) {
+    // A busca do LinkedIn nem sempre respeita os filtros: confere modalidade e contrato na própria vaga.
+    const outOfFilter = LAA.JobFilter.mismatch(EasyApply.jobTraits(), ctx.settings);
+    if (outOfFilter) {
+      result = { status: STATUS.SKIPPED, reason: outOfFilter };
+    } else if (excludedWord) {
       result = { status: STATUS.SKIPPED, reason: M('excludedBy', { word: excludedWord }) };
     } else {
       result = await EasyApply.run(ctx);

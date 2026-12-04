@@ -131,3 +131,30 @@ test('saved answers are found across field families', () => {
   assert.equal(T.findSavedAnswer(answers, 'choice:pretensao salarial', 'Pretensão salarial').entry.value, '6500');
   assert.equal(T.findSavedAnswer(answers, 'text:outra', 'Outra'), null);
 });
+
+test('filtro de vaga: modalidade e tipo de contrato lidos do topo da vaga (PT, EN, ES)', () => {
+  const JF = require('../../extension/shared/job-filter.js');
+  const pt = JF.detect(['Madri, Comunidade de Madrid, Espanha · há 2 semanas', 'Híbrido', 'Tempo integral']);
+  assert.deepEqual(pt, { workplace: ['hybrid'], types: ['F'] });
+  assert.deepEqual(JF.detect(['Barcelona (Remoto)', 'Meio período']), { workplace: ['remote'], types: ['P'] });
+  assert.deepEqual(JF.detect(['Remote', 'Contract']), { workplace: ['remote'], types: ['C'] });
+  assert.deepEqual(JF.detect(['Presencial', 'Jornada completa']), { workplace: ['onsite'], types: ['F'] });
+  assert.deepEqual(JF.detect(['Estágio', 'Temporário']), { workplace: [], types: ['T', 'I'] });
+  // Palavra solta numa frase longa não conta.
+  assert.deepEqual(JF.detect(['Empresa remota com escritórios presenciais em várias cidades do mundo inteiro e muito mais']), { workplace: [], types: [] });
+
+  const only = { wtRemote: true };
+  assert.equal(JF.mismatch(pt, only).key, 'filterWorkplace');
+  assert.equal(JF.mismatch({ workplace: ['remote'], types: ['F'] }, only), null);
+  assert.equal(JF.mismatch({ workplace: [], types: [] }, only), null, 'sem informação: segue');
+  assert.equal(JF.mismatch({ workplace: ['remote'], types: ['P'] }, { wtRemote: true, jtFull: true }).key, 'filterJobType');
+  assert.equal(JF.mismatch(pt, {}), null, 'sem filtro marcado: tudo vale');
+  assert.equal(JF.mismatch(pt, { remoteOnly: true }).key, 'filterWorkplace', 'opção antiga continua valendo');
+
+  const Urls = require('../../extension/shared/search-url.js');
+  const u = new URL(Urls.buildSearchUrl({ keyword: 'x', wtRemote: true, wtHybrid: true, jtFull: true, jtPart: true }, 0));
+  assert.equal(u.searchParams.get('f_WT'), '2,3');
+  assert.equal(u.searchParams.get('f_JT'), 'F,P');
+  const pasted = new URL(Urls.buildSearchUrl({ searchUrl: 'https://www.linkedin.com/jobs/search/?geoId=1&f_WT=1', wtRemote: true }, 0));
+  assert.equal(pasted.searchParams.get('f_WT'), '2', 'filtro do painel vale também no link colado');
+});

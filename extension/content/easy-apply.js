@@ -131,6 +131,24 @@
     return node || document.querySelector('main') || document.body;
   }
 
+  /**
+   * Textos curtos do topo da vaga (chips "Remoto", "Tempo integral", linha do local),
+   * usados pelo filtro de modalidade e contrato. Sobe do título até o bloco que tem o
+   * botão de candidatura, para nunca ler a barra de filtros ou outras vagas.
+   */
+  function jobTraits() {
+    const title = D.first(SEL.jobTitle);
+    const button = findEasyApplyButton();
+    let scope = title;
+    for (let i = 0; scope && i < 10 && !(button && scope.contains(button)); i += 1) scope = scope.parentElement;
+    if (!scope || (button && !scope.contains(button))) scope = topCard();
+    const texts = D.all('button, span, li, div, p', scope)
+      .filter((el) => !el.closest('li a[href*="/jobs/view/"]'))
+      .map((el) => D.text(el))
+      .filter((t) => t && t.length <= 120);
+    return LAA.JobFilter.detect(texts);
+  }
+
   function alreadyApplied() {
     const scope = topCard();
     if (D.first(SEL.appliedIndicator, scope)) return true;
@@ -503,5 +521,5 @@
     }
   }
 
-  LAA.EasyApply = Object.freeze({ run, jobInfo, getModal, discard, findEasyApplyButton, alreadyApplied });
+  LAA.EasyApply = Object.freeze({ run, jobInfo, jobTraits, getModal, discard, findEasyApplyButton, alreadyApplied });
 })(typeof globalThis !== 'undefined' ? globalThis : this);

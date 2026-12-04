@@ -31,17 +31,27 @@
    * última cidade da conta, mas respeita o geoId que vem no link da própria busca dele.
    * Mantém filtros e localização, força Easy Apply e controla a paginação.
    */
-  function fromPastedUrl(value, page) {
+  function fromPastedUrl(value, page, settings) {
     const u = new URL(String(value).trim());
     DROP.forEach((k) => u.searchParams.delete(k));
     u.searchParams.set('f_AL', 'true');
+    applyFilters(u.searchParams, settings);
     const pageSize = (LAA.C && LAA.C.LIMITS.PAGE_SIZE) || 25;
     if (page > 0) u.searchParams.set('start', String(page * pageSize));
     return `${BASE}${u.pathname}?${u.searchParams.toString()}`;
   }
 
+  /** Modalidade e tipo de contrato marcados no painel (vazio = todos). */
+  function applyFilters(params, settings) {
+    const JF = LAA.JobFilter || (typeof require === 'function' ? require('./job-filter.js') : null);
+    if (!JF) return;
+    const { f_WT: wt, f_JT: jt } = JF.urlParams(settings);
+    if (wt) params.set('f_WT', wt);
+    if (jt) params.set('f_JT', jt);
+  }
+
   function buildSearchUrl(settings, page = 0) {
-    if (settings.searchUrl && isSearchUrl(settings.searchUrl)) return fromPastedUrl(settings.searchUrl, page);
+    if (settings.searchUrl && isSearchUrl(settings.searchUrl)) return fromPastedUrl(settings.searchUrl, page, settings);
     const params = new URLSearchParams();
     params.set('keywords', String(settings.keyword || '').trim());
     if (settings.location && String(settings.location).trim()) {
@@ -50,7 +60,7 @@
     params.set('f_AL', 'true');
     const tpr = DATE_POSTED[settings.datePosted];
     if (tpr) params.set('f_TPR', tpr);
-    if (settings.remoteOnly) params.set('f_WT', '2');
+    applyFilters(params, settings);
     params.set('sortBy', 'DD');
     const pageSize = (LAA.C && LAA.C.LIMITS.PAGE_SIZE) || 25;
     if (page > 0) params.set('start', String(page * pageSize));
