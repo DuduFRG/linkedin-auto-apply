@@ -94,6 +94,27 @@ test('search URL enforces Easy Apply and paginates', () => {
   assert.equal(Urls.jobIdFromUrl('urn:li:fsd_jobPosting:4300000002'), '4300000002');
 });
 
+test('link de busca colado: mantém geoId e filtros, força Easy Apply e pagina', () => {
+  const pasted =
+    'https://www.linkedin.com/jobs/search/?currentJobId=4496359865&geoId=104263468&keywords=videomaker&location=Balne%C3%A1rio%20Cambori%C3%BA&refId=x&trackingId=y&f_WT=2';
+  const url = new URL(Urls.buildSearchUrl({ keyword: 'ignorado', location: 'Espanha', searchUrl: pasted }, 1));
+  assert.equal(url.pathname, '/jobs/search/');
+  assert.equal(url.searchParams.get('geoId'), '104263468');
+  assert.equal(url.searchParams.get('location'), 'Balneário Camboriú');
+  assert.equal(url.searchParams.get('keywords'), 'videomaker');
+  assert.equal(url.searchParams.get('f_WT'), '2');
+  assert.equal(url.searchParams.get('f_AL'), 'true');
+  assert.equal(url.searchParams.get('start'), '25');
+  assert.equal(url.searchParams.get('currentJobId'), null);
+  assert.equal(url.searchParams.get('refId'), null);
+  // Link inválido ou de outro site: cai na busca normal.
+  const fallback = new URL(Urls.buildSearchUrl({ keyword: 'x', searchUrl: 'https://evil.example/jobs/search/?geoId=1' }, 0));
+  assert.equal(fallback.hostname, 'www.linkedin.com');
+  assert.equal(fallback.searchParams.get('geoId'), null);
+  assert.equal(Urls.isSearchUrl('https://www.linkedin.com/jobs/search-results/?keywords=a&geoId=1'), true);
+  assert.equal(Urls.isSearchUrl('https://www.linkedin.com/feed/'), false);
+});
+
 test('pasted answers: "=", "|" and spreadsheet tabs, yes/no stored as choice', () => {
   const rows = T.parseAnswerLines('Anos de experiência com Premiere? = 7\nVocê tem CNH? | Sim\nPretensão salarial\t6500\nlinha sem separador\n = vazio');
   assert.deepEqual(rows, [

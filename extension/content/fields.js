@@ -133,8 +133,16 @@
     return deep(scope, 'input[type="checkbox"], [role="checkbox"]').find(isFollowCompany) || null;
   }
 
+  const DOC_NAME = /\.(pdf|docx?|odt|rtf)\b/i;
+
+  /** Rádio de escolha de currículo no layout novo: a opção é um nome de arquivo. */
+  function isResumeChoice(el) {
+    return el.matches('input[type="radio"], [role="radio"]') && DOC_NAME.test(optionLabel(el));
+  }
+
   function excluded(el) {
     if (el.closest(SEL.resumeArea)) return true;
+    if (isResumeChoice(el)) return true;
     return isFollowCompany(el);
   }
 
@@ -681,5 +689,5 @@
     };
   }
 
-  LAA.Fields = Object.freeze({ findFollowCompany, isFollowCompany, extractFields, fillField, toQuestion, errorTexts, attachFile });
+  LAA.Fields = Object.freeze({ optionLabel, isResumeChoice, findFollowCompany, isFollowCompany, extractFields, fillField, toQuestion, errorTexts, attachFile });
 })(typeof globalThis !== 'undefined' ? globalThis : this);

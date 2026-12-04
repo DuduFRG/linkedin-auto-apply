@@ -22,6 +22,7 @@
       termsVersion: null,
       keyword: '',
       location: '',
+      searchUrl: '', // link de uma busca feita no LinkedIn (tem prioridade sobre cargo e localização)
       resumeName: '',
       datePosted: 'any', // any | day | week | month
       remoteOnly: false,

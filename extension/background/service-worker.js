@@ -65,6 +65,7 @@ function searchFrom(s) {
     location: String(s.location || '').trim(),
     datePosted: s.datePosted || 'any',
     remoteOnly: !!s.remoteOnly,
+    searchUrl: Urls.isSearchUrl(s.searchUrl) ? String(s.searchUrl).trim() : '',
   };
 }
 
@@ -73,7 +74,7 @@ async function start() {
   if (!settings.termsAcceptedAt) {
     return { ok: false, error: M('termsRequired') };
   }
-  if (!String(settings.keyword || '').trim()) {
+  if (!String(settings.keyword || '').trim() && !Urls.isSearchUrl(settings.searchUrl)) {
     return { ok: false, error: M('keywordRequired') };
   }
 

@@ -765,7 +765,7 @@
         $('#termsCheck').focus();
         return;
       }
-      if (action === MSG.START && !$('[data-setting="keyword"]').value.trim()) {
+      if (action === MSG.START && !$('[data-setting="keyword"]').value.trim() && !LAA.Urls.isSearchUrl($('[data-setting="searchUrl"]').value)) {
         toast(t('keywordRequired'), 'error');
         selectTab('run');
         $('[data-setting="keyword"]').focus();
