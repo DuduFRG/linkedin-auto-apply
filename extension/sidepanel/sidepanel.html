@@ -123,6 +123,12 @@
             <input type="text" data-setting="location" data-search data-i18n-ph="locationPh" maxlength="120" />
           </label>
 
+          <label class="field">
+            <span class="field-label" data-i18n="searchUrl"></span>
+            <input type="url" data-setting="searchUrl" data-search data-i18n-ph="searchUrlPh" maxlength="2000" spellcheck="false" />
+            <span class="field-help" data-i18n="searchUrlHint"></span>
+          </label>
+
           <div class="row">
             <label class="field">
               <span class="field-label" data-i18n="datePosted"></span>
@@ -162,7 +168,25 @@
               <input type="text" data-setting="excludeKeywords" data-i18n-ph="excludePh" maxlength="400" />
               <span class="field-help" data-i18n="excludeHelp"></span>
             </label>
-            <label class="switch"><input type="checkbox" data-setting="remoteOnly" data-search /><span class="switch-ui"></span><span data-i18n="remoteOnly"></span></label>
+            <fieldset class="field chips">
+              <legend class="field-label" data-i18n="workplace"></legend>
+              <div class="chip-row">
+                <label class="chip"><input type="checkbox" data-setting="wtRemote" data-search /><span data-i18n="wtRemote"></span></label>
+                <label class="chip"><input type="checkbox" data-setting="wtHybrid" data-search /><span data-i18n="wtHybrid"></span></label>
+                <label class="chip"><input type="checkbox" data-setting="wtOnsite" data-search /><span data-i18n="wtOnsite"></span></label>
+              </div>
+            </fieldset>
+            <fieldset class="field chips">
+              <legend class="field-label" data-i18n="jobType"></legend>
+              <div class="chip-row">
+                <label class="chip"><input type="checkbox" data-setting="jtFull" data-search /><span data-i18n="jtFull"></span></label>
+                <label class="chip"><input type="checkbox" data-setting="jtPart" data-search /><span data-i18n="jtPart"></span></label>
+                <label class="chip"><input type="checkbox" data-setting="jtContract" data-search /><span data-i18n="jtContract"></span></label>
+                <label class="chip"><input type="checkbox" data-setting="jtTemp" data-search /><span data-i18n="jtTemp"></span></label>
+                <label class="chip"><input type="checkbox" data-setting="jtIntern" data-search /><span data-i18n="jtIntern"></span></label>
+              </div>
+              <span class="field-help" data-i18n="filtersHelp"></span>
+            </fieldset>
             <label class="switch"><input type="checkbox" data-setting="confirmBeforeSubmit" /><span class="switch-ui"></span><span data-i18n="confirmBefore"></span></label>
             <label class="switch"><input type="checkbox" data-setting="askOptionalFields" /><span class="switch-ui"></span><span data-i18n="askOptional"></span></label>
             <label class="switch"><input type="checkbox" data-setting="followCompanies" /><span class="switch-ui"></span><span data-i18n="follow"></span></label>
@@ -298,6 +322,8 @@
     <script src="../shared/i18n.js"></script>
     <script src="../shared/text.js"></script>
     <script src="../shared/storage.js"></script>
+    <script src="../shared/job-filter.js"></script>
+    <script src="../shared/search-url.js"></script>
     <script src="sidepanel.js"></script>
   </body>
 </html>

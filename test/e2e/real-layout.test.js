@@ -8,7 +8,7 @@ const path = require('path');
 const { chromium } = require('playwright');
 
 const ROOT = path.join(__dirname, '..', '..', 'extension');
-const SCRIPTS = ['shared/constants.js', 'shared/i18n.js', 'shared/text.js', 'content/selectors.js', 'content/dom.js', 'content/fields.js'];
+const SCRIPTS = ['shared/constants.js', 'shared/i18n.js', 'shared/text.js', 'shared/storage.js', 'content/selectors.js', 'content/dom.js', 'content/control.js', 'content/fields.js', 'content/resume.js'];
 
 test('layout real do LinkedIn', { timeout: 60000 }, async (t) => {
   const browser = await chromium.launch();
@@ -80,6 +80,16 @@ test('layout real do LinkedIn', { timeout: 60000 }, async (t) => {
       };
     });
     assert.deepEqual(out, { ok: [true, true, true], radio: '_r_32_', select: 'Professional', text: '45000' });
+  });
+
+  await t.test('currículo no layout novo: não vira pergunta e o escolhido é marcado', async () => {
+    assert.ok(!fields.some((f) => (f.options || []).some((o) => /\.pdf/i.test(o))), JSON.stringify(fields));
+    const checked = await page.evaluate(async () => {
+      const modal = document.querySelector('[data-real-modal]');
+      const handled = await LAA.Resume.handle(modal, { settings: { resumeName: 'CV Brasil Eduardo de Fraga' }, job: {} });
+      return { handled, id: (document.querySelector('input[name="radio-group-_r_a0_"]:checked') || {}).id };
+    });
+    assert.deepEqual(checked, { handled: true, id: '_r_a2_' });
   });
 
   await browser.close();

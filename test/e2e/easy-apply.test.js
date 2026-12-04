@@ -18,6 +18,7 @@ const SCRIPTS = [
   'shared/text.js',
   'shared/storage.js',
   'shared/profile.js',
+  'shared/job-filter.js',
   'shared/search-url.js',
   'content/selectors.js',
   'content/dom.js',
@@ -319,6 +320,24 @@ test('Easy Apply engine', { timeout: 180000 }, async (t) => {
     assert.deepEqual([submitted.lang0, submitted.lang1, submitted.lang2], [true, false, true], 'languages ticked by their visible names');
     assert.equal(submitted.cover, 'Cover_Letter.pdf', 'stored cover letter attached');
     assert.equal((await page.evaluate(() => window.__asked)).length, 0);
+    await page.close();
+  });
+
+  await t.test('filtro de modalidade e contrato: lê a vaga, ignora a barra de filtros e pula o que não bate', async () => {
+    const page = await openPage(browser, 'job.html', BASE_SEED);
+    const out = await page.evaluate(() => {
+      const traits = LAA.EasyApply.jobTraits();
+      return {
+        traits,
+        remote: LAA.JobFilter.mismatch(traits, { wtRemote: true }),
+        hybrid: LAA.JobFilter.mismatch(traits, { wtHybrid: true, jtFull: true }),
+        part: LAA.JobFilter.mismatch(traits, { jtPart: true }),
+      };
+    });
+    assert.deepEqual(out.traits, { workplace: ['hybrid'], types: ['F'] }, 'o chip "Remota" da barra de filtros não conta');
+    assert.equal(out.remote.key, 'filterWorkplace');
+    assert.equal(out.hybrid, null);
+    assert.equal(out.part.key, 'filterJobType');
     await page.close();
   });
 

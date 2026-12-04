@@ -11,17 +11,28 @@
   const { STORAGE: K, SPECIAL_KEYS } = LAA.C;
   const M = LAA.I18n.msg;
 
+  /**
+   * Layout antigo: cartões com classes próprias. Layout novo: rádios cuja opção
+   * é o nome do arquivo (CV.pdf), com o texto em um <p> ao lado.
+   */
   function cards(modal) {
-    return D.all(SEL.resumeCard, modal);
+    const old = D.all(SEL.resumeCard, modal);
+    if (old.length) return old;
+    return D.all('input[type="radio"], [role="radio"]', modal, { visible: false }).filter((r) => LAA.Fields.isResumeChoice(r));
   }
 
   function nameOf(card) {
+    if (card.matches && card.matches('input, [role="radio"]')) {
+      return T.cleanLabel(LAA.Fields.optionLabel(card).replace(/\.(pdf|docx?|odt|rtf)\b.*$/i, ''));
+    }
     const node = D.first(SEL.resumeName, card, { visible: false });
     const name = T.cleanLabel(node ? node.innerText || node.textContent : card.getAttribute('aria-label') || '');
     return name || T.cleanLabel(D.text(card)).split(' ').slice(0, 6).join(' ');
   }
 
   function isSelected(card) {
+    if (card.tagName === 'INPUT') return card.checked;
+    if (card.getAttribute('role') === 'radio') return card.getAttribute('aria-checked') === 'true';
     if (/selected/.test(card.className)) return true;
     if (card.getAttribute('aria-checked') === 'true' || card.getAttribute('aria-pressed') === 'true') return true;
     const input = card.querySelector('input[type="radio"], input[type="checkbox"]');
@@ -30,6 +41,14 @@
 
   async function select(card) {
     if (isSelected(card)) return true;
+    if (card.tagName === 'INPUT' || card.getAttribute('role') === 'radio') {
+      const label = card.id ? card.getRootNode().querySelector(`label[for="${CSS.escape(card.id)}"]`) : null;
+      D.click(label || card);
+      await D.pause(300, 600);
+      if (!isSelected(card)) card.click();
+      await D.pause(200, 400);
+      return isSelected(card);
+    }
     const target = card.querySelector('label') || card.querySelector('button') || card;
     D.click(target);
     await D.pause(400, 800);

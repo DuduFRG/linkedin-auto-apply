@@ -411,6 +411,8 @@
   function fillForm(selector, attr, data) {
     $$(selector).forEach((el) => {
       if (document.activeElement === el) return;
+      // Não sobrescreve o que o usuário acabou de digitar e ainda não foi salvo.
+      if (saveTimers.has(`${attr === 'setting' ? 's' : 'p'}:${el.dataset[attr]}`)) return;
       const value = data[el.dataset[attr]];
       if (el.type === 'checkbox') el.checked = !!value;
       else el.value = value == null ? '' : value;
@@ -431,7 +433,16 @@
   const saveTimers = new Map();
   function debounceSave(key, fn, ms = 400) {
     clearTimeout(saveTimers.get(key));
-    saveTimers.set(key, setTimeout(fn, ms));
+    saveTimers.set(
+      key,
+      setTimeout(async () => {
+        try {
+          await fn();
+        } finally {
+          saveTimers.delete(key);
+        }
+      }, ms)
+    );
   }
 
   function bindSettings() {
@@ -754,7 +765,7 @@
         $('#termsCheck').focus();
         return;
       }
-      if (action === MSG.START && !$('[data-setting="keyword"]').value.trim()) {
+      if (action === MSG.START && !$('[data-setting="keyword"]').value.trim() && !LAA.Urls.isSearchUrl($('[data-setting="searchUrl"]').value)) {
         toast(t('keywordRequired'), 'error');
         selectTab('run');
         $('[data-setting="keyword"]').focus();
@@ -766,6 +777,7 @@
         const patch = {};
         $$('[data-setting]').forEach((el) => {
           clearTimeout(saveTimers.get(`s:${el.dataset.setting}`));
+          saveTimers.delete(`s:${el.dataset.setting}`);
           patch[el.dataset.setting] = readInput(el);
         });
         await Store.patch(K.SETTINGS, patch);

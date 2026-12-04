@@ -22,9 +22,19 @@
       termsVersion: null,
       keyword: '',
       location: '',
+      searchUrl: '', // link de uma busca feita no LinkedIn (tem prioridade sobre cargo e localização)
       resumeName: '',
       datePosted: 'any', // any | day | week | month
-      remoteOnly: false,
+      remoteOnly: false, // opção antiga, substituída por wtRemote
+      // Modalidade e tipo de contrato: nada marcado = todos.
+      wtOnsite: false,
+      wtRemote: false,
+      wtHybrid: false,
+      jtFull: false,
+      jtPart: false,
+      jtContract: false,
+      jtTemp: false,
+      jtIntern: false,
       maxApplications: 25,
       minDelaySec: 8,
       maxDelaySec: 12,

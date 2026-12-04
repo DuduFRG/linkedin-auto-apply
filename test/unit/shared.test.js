@@ -94,6 +94,27 @@ test('search URL enforces Easy Apply and paginates', () => {
   assert.equal(Urls.jobIdFromUrl('urn:li:fsd_jobPosting:4300000002'), '4300000002');
 });
 
+test('link de busca colado: mantém geoId e filtros, força Easy Apply e pagina', () => {
+  const pasted =
+    'https://www.linkedin.com/jobs/search/?currentJobId=4496359865&geoId=104263468&keywords=videomaker&location=Balne%C3%A1rio%20Cambori%C3%BA&refId=x&trackingId=y&f_WT=2';
+  const url = new URL(Urls.buildSearchUrl({ keyword: 'ignorado', location: 'Espanha', searchUrl: pasted }, 1));
+  assert.equal(url.pathname, '/jobs/search/');
+  assert.equal(url.searchParams.get('geoId'), '104263468');
+  assert.equal(url.searchParams.get('location'), 'Balneário Camboriú');
+  assert.equal(url.searchParams.get('keywords'), 'videomaker');
+  assert.equal(url.searchParams.get('f_WT'), '2');
+  assert.equal(url.searchParams.get('f_AL'), 'true');
+  assert.equal(url.searchParams.get('start'), '25');
+  assert.equal(url.searchParams.get('currentJobId'), null);
+  assert.equal(url.searchParams.get('refId'), null);
+  // Link inválido ou de outro site: cai na busca normal.
+  const fallback = new URL(Urls.buildSearchUrl({ keyword: 'x', searchUrl: 'https://evil.example/jobs/search/?geoId=1' }, 0));
+  assert.equal(fallback.hostname, 'www.linkedin.com');
+  assert.equal(fallback.searchParams.get('geoId'), null);
+  assert.equal(Urls.isSearchUrl('https://www.linkedin.com/jobs/search-results/?keywords=a&geoId=1'), true);
+  assert.equal(Urls.isSearchUrl('https://www.linkedin.com/feed/'), false);
+});
+
 test('pasted answers: "=", "|" and spreadsheet tabs, yes/no stored as choice', () => {
   const rows = T.parseAnswerLines('Anos de experiência com Premiere? = 7\nVocê tem CNH? | Sim\nPretensão salarial\t6500\nlinha sem separador\n = vazio');
   assert.deepEqual(rows, [
@@ -109,4 +130,31 @@ test('saved answers are found across field families', () => {
   const answers = { 'text:pretensao salarial': { value: '6500' } };
   assert.equal(T.findSavedAnswer(answers, 'choice:pretensao salarial', 'Pretensão salarial').entry.value, '6500');
   assert.equal(T.findSavedAnswer(answers, 'text:outra', 'Outra'), null);
+});
+
+test('filtro de vaga: modalidade e tipo de contrato lidos do topo da vaga (PT, EN, ES)', () => {
+  const JF = require('../../extension/shared/job-filter.js');
+  const pt = JF.detect(['Madri, Comunidade de Madrid, Espanha · há 2 semanas', 'Híbrido', 'Tempo integral']);
+  assert.deepEqual(pt, { workplace: ['hybrid'], types: ['F'] });
+  assert.deepEqual(JF.detect(['Barcelona (Remoto)', 'Meio período']), { workplace: ['remote'], types: ['P'] });
+  assert.deepEqual(JF.detect(['Remote', 'Contract']), { workplace: ['remote'], types: ['C'] });
+  assert.deepEqual(JF.detect(['Presencial', 'Jornada completa']), { workplace: ['onsite'], types: ['F'] });
+  assert.deepEqual(JF.detect(['Estágio', 'Temporário']), { workplace: [], types: ['T', 'I'] });
+  // Palavra solta numa frase longa não conta.
+  assert.deepEqual(JF.detect(['Empresa remota com escritórios presenciais em várias cidades do mundo inteiro e muito mais']), { workplace: [], types: [] });
+
+  const only = { wtRemote: true };
+  assert.equal(JF.mismatch(pt, only).key, 'filterWorkplace');
+  assert.equal(JF.mismatch({ workplace: ['remote'], types: ['F'] }, only), null);
+  assert.equal(JF.mismatch({ workplace: [], types: [] }, only), null, 'sem informação: segue');
+  assert.equal(JF.mismatch({ workplace: ['remote'], types: ['P'] }, { wtRemote: true, jtFull: true }).key, 'filterJobType');
+  assert.equal(JF.mismatch(pt, {}), null, 'sem filtro marcado: tudo vale');
+  assert.equal(JF.mismatch(pt, { remoteOnly: true }).key, 'filterWorkplace', 'opção antiga continua valendo');
+
+  const Urls = require('../../extension/shared/search-url.js');
+  const u = new URL(Urls.buildSearchUrl({ keyword: 'x', wtRemote: true, wtHybrid: true, jtFull: true, jtPart: true }, 0));
+  assert.equal(u.searchParams.get('f_WT'), '2,3');
+  assert.equal(u.searchParams.get('f_JT'), 'F,P');
+  const pasted = new URL(Urls.buildSearchUrl({ searchUrl: 'https://www.linkedin.com/jobs/search/?geoId=1&f_WT=1', wtRemote: true }, 0));
+  assert.equal(pasted.searchParams.get('f_WT'), '2', 'filtro do painel vale também no link colado');
 });
