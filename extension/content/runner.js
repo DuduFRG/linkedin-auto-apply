@@ -105,6 +105,24 @@
     return navigate(Urls.buildSearchUrl(run.search, page), M('goingToPage', { page: page + 1 }));
   }
 
+  /**
+   * O LinkedIn às vezes ignora o texto de localização da URL e usa a última cidade
+   * pesquisada na conta. Compara o que foi pedido com o que a página aplicou e avisa.
+   */
+  async function checkLocation(search) {
+    const wanted = T.normalize(search && search.location);
+    if (!wanted) return;
+    const params = new URLSearchParams(location.search);
+    const box = D.all('input[aria-label*="local" i], input[aria-label*="cidade" i], input[aria-label*="city" i], input[id*="location" i]', document)[0];
+    const applied = String((box && box.value) || params.get('location') || '').trim();
+    const head = wanted.split(' ')[0];
+    if (applied && !T.normalize(applied).includes(head)) {
+      await Store.log('warn', M('locationMismatch', { wanted: search.location, applied }));
+    } else {
+      await Store.log('info', M('locationApplied', { location: applied || search.location }));
+    }
+  }
+
   async function processSearch(run) {
     const page = run.page || 0;
     await Store.patchRun({ phase: PHASE.SEARCHING, message: M('readingResults', { page: page + 1 }) });
@@ -130,6 +148,7 @@
       return navigate(Urls.buildSearchUrl(run.search, page + 1));
     }
 
+    if (page === 0) await checkLocation(run.search);
     await Store.log('info', M('pageSummary', { page: page + 1, total: ids.length, fresh: queue.length }));
     await Store.patchRun({ queue, emptyPages: 0 });
 

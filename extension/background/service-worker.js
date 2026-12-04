@@ -59,6 +59,15 @@ async function getRunTab() {
   }
 }
 
+function searchFrom(s) {
+  return {
+    keyword: String(s.keyword || '').trim(),
+    location: String(s.location || '').trim(),
+    datePosted: s.datePosted || 'any',
+    remoteOnly: !!s.remoteOnly,
+  };
+}
+
 async function start() {
   const settings = await Store.get(K.SETTINGS);
   if (!settings.termsAcceptedAt) {
@@ -68,12 +77,7 @@ async function start() {
     return { ok: false, error: M('keywordRequired') };
   }
 
-  const search = {
-    keyword: settings.keyword.trim(),
-    location: String(settings.location || '').trim(),
-    datePosted: settings.datePosted,
-    remoteOnly: !!settings.remoteOnly,
-  };
+  const search = searchFrom(settings);
   const url = Urls.buildSearchUrl(search, 0);
 
   let tab = await getRunTab();
@@ -112,6 +116,10 @@ async function resume() {
   const run = await Store.get(K.RUN);
   const tab = await getRunTab();
   if (!tab || !run.search) return start();
+  // Se o usuário mudou cargo, localização ou filtros, retomar a busca antiga seria errado: recomeça.
+  const settings = await Store.get(K.SETTINGS);
+  const wanted = searchFrom(settings);
+  if (JSON.stringify(wanted) !== JSON.stringify(searchFrom(run.search))) return start();
 
   await Store.patch(K.CONTROL, { state: S.RUNNING, at: Date.now() });
   await Store.patchRun({ phase: PHASE.STARTING, errorStreak: 0, message: M('resuming') });
